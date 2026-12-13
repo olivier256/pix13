@@ -19,12 +19,14 @@
  * Les 16 premières couleurs de la palette par défaut, celles de l'EGA.
  * Mêmes noms que l'enum COLORS de <conio.h> sous Turbo C, préfixés par VGA_.
  */
+/* clang-format off */
 enum {
 	VGA_BLACK, VGA_BLUE, VGA_GREEN, VGA_CYAN,
 	VGA_RED, VGA_MAGENTA, VGA_BROWN, VGA_LIGHTGRAY,
 	VGA_DARKGRAY, VGA_LIGHTBLUE, VGA_LIGHTGREEN, VGA_LIGHTCYAN,
 	VGA_LIGHTRED, VGA_LIGHTMAGENTA, VGA_YELLOW, VGA_WHITE
 };
+/* clang-format on */
 
 /* Mémoire vidéo : un index de couleur (0 à 255) par pixel */
 extern uint8_t vga_vram[VGA_WIDTH * VGA_HEIGHT];

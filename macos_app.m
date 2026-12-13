@@ -18,7 +18,8 @@ static void add_menu(NSMenu *menu_bar, NSString *title, NSString *item_title,
 	NSMenu *menu = [[NSMenu alloc] initWithTitle:title];
 
 	/* Sans cible (target nil), l'action va à la fenêtre active */
-	[menu addItemWithTitle:item_title action:@selector(performClose:)
+	[menu addItemWithTitle:item_title
+	                action:@selector(performClose:)
 	         keyEquivalent:key];
 	[bar_item setSubmenu:menu];
 	[menu_bar addItem:bar_item];
@@ -30,7 +31,8 @@ void macos_app_setup(const char *app_name) {
 		NSMenu *menu_bar = [[NSMenu alloc] init];
 
 		/* Le premier menu est toujours affiché sous le nom de l'application */
-		add_menu(menu_bar, name, [@"Quitter " stringByAppendingString:name], @"q");
+		add_menu(menu_bar, name, [@"Quitter " stringByAppendingString:name],
+		         @"q");
 		add_menu(menu_bar, @"Fenêtre", @"Fermer", @"w");
 		[NSApp setMainMenu:menu_bar];
 

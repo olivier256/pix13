@@ -1,0 +1,14 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"name": "Déboguer pix13",
+			"type": "cppdbg",
+			"request": "launch",
+			"program": "${workspaceFolder}/build/pix13",
+			"cwd": "${workspaceFolder}",
+			"MIMode": "lldb",
+			"preLaunchTask": "make"
+		}
+	]
+}

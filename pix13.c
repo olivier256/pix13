@@ -10,6 +10,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <MiniFB.h>
 #include "vga.h"
 #ifdef __APPLE__
@@ -18,14 +19,14 @@
 
 #define ZOOM 3 /* fenêtre 960x600, pixels agrandis sans lissage */
 
-static uint32_t framebuffer[VGA_WIDTH * VGA_HEIGHT]; /* 32 bits par pixel, pour MiniFB */
+static uint32_t
+    framebuffer[VGA_WIDTH * VGA_HEIGHT]; /* 32 bits par pixel, pour MiniFB */
+
+void clear_screen(void);
 
 int main(void) {
-	struct mfb_window *window;
-	int x = VGA_WIDTH / 2;
-	int y = VGA_HEIGHT / 2;
-
-	window = mfb_open("PIX13", VGA_WIDTH * ZOOM, VGA_HEIGHT * ZOOM);
+	struct mfb_window *window =
+	    mfb_open("PIX13", VGA_WIDTH * ZOOM, VGA_HEIGHT * ZOOM);
 	if (window == NULL)
 		return 1;
 #ifdef __APPLE__
@@ -33,7 +34,7 @@ int main(void) {
 #endif
 	vga_set_default_palette();
 
-	vga_vram[y * VGA_WIDTH + x] = VGA_RED;  /* comme screen[y * LARGEUR + x] = ROUGE */
+	clear_screen();
 
 	/*
 	 * Boucle obligatoire : mfb_update_ex affiche le tampon (étiré à la
@@ -42,10 +43,20 @@ int main(void) {
 	 * a alors déjà libéré la fenêtre, il ne faut plus l'utiliser.
 	 */
 	do {
+		int x = VGA_WIDTH / 2;
+		int y = VGA_HEIGHT / 2;
+		vga_vram[y * VGA_WIDTH + x] = VGA_RED;
+
 		vga_render(framebuffer);
 		if (mfb_update_ex(window, framebuffer, VGA_WIDTH, VGA_HEIGHT) < 0)
 			break;
-	} while (mfb_wait_sync(window));  /* attend la prochaine image (~60 Hz) */
+	} while (mfb_wait_sync(window)); /* attend la prochaine image (~60 Hz) */
 
 	return 0;
+}
+
+void clear_screen(void) {
+	for (int i = 0; i < VGA_WIDTH * VGA_HEIGHT; i++) {
+		vga_vram[i] = VGA_BLACK;
+	}
 }

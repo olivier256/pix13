@@ -5,7 +5,7 @@
 
 #include "vga.h"
 
-uint8_t vga_vram[VGA_WIDTH * VGA_HEIGHT] = {0};  /* noir au départ */
+uint8_t vga_vram[VGA_WIDTH * VGA_HEIGHT] = {0}; /* noir au départ */
 
 /* Palette déjà convertie en 0xAARRGGBB, prête pour vga_render() */
 static uint32_t palette[256];
@@ -20,8 +20,8 @@ static uint32_t to_8bit(int c) {
 }
 
 void vga_set_color(int index, int r, int g, int b) {
-	palette[index & 255] = 0xFF000000u | to_8bit(r) << 16 | to_8bit(g) << 8
-	                       | to_8bit(b);
+	palette[index & 255] =
+	    0xFF000000u | to_8bit(r) << 16 | to_8bit(g) << 8 | to_8bit(b);
 }
 
 /*
@@ -35,15 +35,17 @@ void vga_set_color(int index, int r, int g, int b) {
 static int hue_to_channel(int hue) {
 	hue = (hue % 24 + 24) % 24;
 	if (hue < 4)
-		return hue;      /* monte */
+		return hue; /* monte */
 	if (hue < 12)
-		return 4;        /* maximum */
+		return 4; /* maximum */
 	if (hue < 16)
 		return 16 - hue; /* redescend */
 	return 0;
 }
 
 void vga_set_default_palette(void) {
+	/* Tables alignées à la main : clang-format ne doit pas y toucher */
+	/* clang-format off */
 	static const uint8_t ega[16][3] = {
 		{ 0,  0,  0}, { 0,  0, 42}, { 0, 42,  0}, { 0, 42, 42},
 		{42,  0,  0}, {42,  0, 42}, {42, 21,  0}, {42, 42, 42},
@@ -63,6 +65,7 @@ void vga_set_default_palette(void) {
 		{ 0,  7, 14, 21, 28}, {14, 17, 21, 24, 28}, {20, 22, 24, 26, 28},
 		{ 0,  4,  8, 12, 16}, { 8, 10, 12, 14, 16}, {11, 12, 13, 15, 16}
 	};
+	/* clang-format on */
 	int i, bloc, t;
 
 	for (i = 0; i < 16; i++) {
@@ -74,8 +77,7 @@ void vga_set_default_palette(void) {
 			const uint8_t *n = levels[bloc];
 
 			vga_set_color(32 + bloc * 24 + t, n[hue_to_channel(t)],
-			              n[hue_to_channel(t - 8)],
-			              n[hue_to_channel(t + 8)]);
+			              n[hue_to_channel(t - 8)], n[hue_to_channel(t + 8)]);
 		}
 	for (i = 248; i < 256; i++)
 		vga_set_color(i, 0, 0, 0);

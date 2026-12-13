@@ -5,6 +5,15 @@ project(pix13 C CXX)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
+# Infos de débogage par défaut (-g), pour le débogueur de VS Code (F5)
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Debug)
+endif()
+
+# build/compile_commands.json : dit à VS Code comment chaque fichier est
+# compilé (chemins des #include...), pour l'analyse du code
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 set(MINIFB_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(MINIFB_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 
