@@ -5,7 +5,7 @@
  * fenêtre avec Cmd+W ou on quitte avec Cmd+Q (voir macos_app.h).
  *
  * Le module vga imite le mode 13h : on dessine dans vga_vram (un octet par
- * pixel), et vga_render() le convertit en pixels 32 bits pour MiniFB.
+ * pixel), et vga_scanout() le convertit en pixels 32 bits pour MiniFB.
  */
 
 #include <stddef.h>
@@ -32,8 +32,8 @@ int main(void) {
 #ifdef __APPLE__
 	macos_app_setup("PIX13");
 #endif
-	vga_set_default_palette();
 
+	vga_set_default_palette();
 	clear_screen();
 
 	/*
@@ -47,7 +47,7 @@ int main(void) {
 		int y = VGA_HEIGHT / 2;
 		vga_vram[y * VGA_WIDTH + x] = VGA_RED;
 
-		vga_render(framebuffer);
+		vga_scanout(framebuffer);
 		if (mfb_update_ex(window, framebuffer, VGA_WIDTH, VGA_HEIGHT) < 0)
 			break;
 	} while (mfb_wait_sync(window)); /* attend la prochaine image (~60 Hz) */

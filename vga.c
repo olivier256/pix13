@@ -7,21 +7,32 @@
 
 uint8_t vga_vram[VGA_WIDTH * VGA_HEIGHT] = {0}; /* noir au départ */
 
-/* Palette déjà convertie en 0xAARRGGBB, prête pour vga_render() */
+/* Palette déjà convertie en 0xAARRGGBB, prête pour vga_scanout() */
 static uint32_t palette[256];
 
 /*
  * Étend une composante de 6 bits (0-63) à 8 bits (0-255) en recopiant ses
  * bits de poids fort dans les bits de poids faible : 0 -> 0, 63 -> 255.
  */
-static uint32_t to_8bit(int c) {
+static uint8_t to_8bit(int c) {
 	c &= 63;
-	return (uint32_t)((c << 2) | (c >> 4));
+	return (uint8_t)((c << 2) | (c >> 4));
 }
 
 void vga_set_color(int index, int r, int g, int b) {
-	palette[index & 255] =
-	    0xFF000000u | to_8bit(r) << 16 | to_8bit(g) << 8 | to_8bit(b);
+	/*
+	 * On convertit tout de suite au format final (8 bits par composante,
+	 * assemblées en 0xAARRGGBB, alpha opaque) : vga_scanout(), appelé à
+	 * chaque image, n'a plus qu'à recopier. Les masques (& 255 ici, & 63
+	 * dans to_8bit) empêchent une valeur hors limites d'écrire hors du
+	 * tableau ou de déborder sur la composante voisine.
+	 *
+	 * Conversion explicite en uint32_t avant de décaler : sans elle, le
+	 * uint8_t serait promu en int (signé), et un décalage qui atteint le
+	 * bit 31 serait un comportement indéfini.
+	 */
+	palette[index & 255] = 0xFF000000u | (uint32_t)to_8bit(r) << 16 |
+	                       (uint32_t)to_8bit(g) << 8 | to_8bit(b);
 }
 
 /*
@@ -44,6 +55,13 @@ static int hue_to_channel(int hue) {
 }
 
 void vga_set_default_palette(void) {
+	/*
+	 * Les valeurs sont celles du BIOS VGA, sur 6 bits. Les 16 couleurs EGA
+	 * et les gris sont recopiés de tables ; les 216 teintes (32 à 247) sont
+	 * calculées par hue_to_channel() plutôt que recopiées, car elles
+	 * suivent une règle simple : même courbe pour chaque bloc, seuls les
+	 * niveaux minimum et maximum changent.
+	 */
 	/* Tables alignées à la main : clang-format ne doit pas y toucher */
 	/* clang-format off */
 	static const uint8_t ega[16][3] = {
@@ -83,7 +101,16 @@ void vga_set_default_palette(void) {
 		vga_set_color(i, 0, 0, 0);
 }
 
-void vga_render(uint32_t *framebuffer) {
+void vga_scanout(uint32_t *framebuffer) {
+	/*
+	 * Les couleurs de la palette sont déjà converties (6 -> 8 bits,
+	 * assemblage en 0xAARRGGBB) au moment où on les change, dans
+	 * vga_set_color() : il ne reste qu'une lecture de tableau par pixel.
+	 * vga_vram et framebuffer rangent les pixels dans le même ordre (le
+	 * pixel (x, y) est à l'indice y * VGA_WIDTH + x des deux côtés), d'où
+	 * une seule boucle. Coût : 64 000 pixels par image, environ 4 millions
+	 * par seconde à 60 images/s, négligeable pour un processeur actuel.
+	 */
 	int i;
 
 	for (i = 0; i < VGA_WIDTH * VGA_HEIGHT; i++)
