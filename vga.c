@@ -1,0 +1,89 @@
+/*
+ * vga.c - Imitation du mode 13h : mémoire vidéo, palette et conversion
+ * en pixels 32 bits. Voir vga.h.
+ */
+
+#include "vga.h"
+
+uint8_t vga_vram[VGA_WIDTH * VGA_HEIGHT] = {0};  /* noir au départ */
+
+/* Palette déjà convertie en 0xAARRGGBB, prête pour vga_render() */
+static uint32_t palette[256];
+
+/*
+ * Étend une composante de 6 bits (0-63) à 8 bits (0-255) en recopiant ses
+ * bits de poids fort dans les bits de poids faible : 0 -> 0, 63 -> 255.
+ */
+static uint32_t to_8bit(int c) {
+	c &= 63;
+	return (uint32_t)((c << 2) | (c >> 4));
+}
+
+void vga_set_color(int index, int r, int g, int b) {
+	palette[index & 255] = 0xFF000000u | to_8bit(r) << 16 | to_8bit(g) << 8
+	                       | to_8bit(b);
+}
+
+/*
+ * Fonction auxiliaire de la conversion HSV -> RGB (Wikipédia : « HSL and
+ * HSV »), avec 24 teintes au lieu de 360°. Elle joue le rôle du hue2rgb()
+ * qu'on trouve dans les implémentations courantes, mais pour un seul canal :
+ * elle renvoie son niveau (0 à 4) pour une teinte donnée. La courbe monte,
+ * reste au maximum, redescend puis reste à zéro (trapezoidal wave). Rouge,
+ * vert et bleu utilisent la même courbe, décalée de 8 teintes (un tiers).
+ */
+static int hue_to_channel(int hue) {
+	hue = (hue % 24 + 24) % 24;
+	if (hue < 4)
+		return hue;      /* monte */
+	if (hue < 12)
+		return 4;        /* maximum */
+	if (hue < 16)
+		return 16 - hue; /* redescend */
+	return 0;
+}
+
+void vga_set_default_palette(void) {
+	static const uint8_t ega[16][3] = {
+		{ 0,  0,  0}, { 0,  0, 42}, { 0, 42,  0}, { 0, 42, 42},
+		{42,  0,  0}, {42,  0, 42}, {42, 21,  0}, {42, 42, 42},
+		{21, 21, 21}, {21, 21, 63}, {21, 63, 21}, {21, 63, 63},
+		{63, 21, 21}, {63, 21, 63}, {63, 63, 21}, {63, 63, 63}
+	};
+	static const uint8_t grayscale[16] = {
+		0, 5, 8, 11, 14, 17, 20, 24, 28, 32, 36, 40, 45, 50, 56, 63
+	};
+	/*
+	 * Couleurs 32 à 247 : 9 blocs de 24 teintes (bleu, magenta, rouge,
+	 * jaune, vert, cyan...), pour 3 luminosités x 3 saturations. Chaque
+	 * bloc a ses 5 niveaux, du minimum au maximum.
+	 */
+	static const uint8_t levels[9][5] = {
+		{ 0, 16, 31, 47, 63}, {31, 39, 47, 55, 63}, {45, 49, 54, 58, 63},
+		{ 0,  7, 14, 21, 28}, {14, 17, 21, 24, 28}, {20, 22, 24, 26, 28},
+		{ 0,  4,  8, 12, 16}, { 8, 10, 12, 14, 16}, {11, 12, 13, 15, 16}
+	};
+	int i, bloc, t;
+
+	for (i = 0; i < 16; i++) {
+		vga_set_color(i, ega[i][0], ega[i][1], ega[i][2]);
+		vga_set_color(16 + i, grayscale[i], grayscale[i], grayscale[i]);
+	}
+	for (bloc = 0; bloc < 9; bloc++)
+		for (t = 0; t < 24; t++) {
+			const uint8_t *n = levels[bloc];
+
+			vga_set_color(32 + bloc * 24 + t, n[hue_to_channel(t)],
+			              n[hue_to_channel(t - 8)],
+			              n[hue_to_channel(t + 8)]);
+		}
+	for (i = 248; i < 256; i++)
+		vga_set_color(i, 0, 0, 0);
+}
+
+void vga_render(uint32_t *framebuffer) {
+	int i;
+
+	for (i = 0; i < VGA_WIDTH * VGA_HEIGHT; i++)
+		framebuffer[i] = palette[vga_vram[i]];
+}

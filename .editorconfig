@@ -1,0 +1,18 @@
+# Style commun à tous les éditeurs (VS Code avec l'extension EditorConfig,
+# vim, Xcode, GitHub...) : https://editorconfig.org
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{c,h,m}]
+indent_style = tab
+indent_size = 4
+tab_width = 4
+
+[{Makefile,*.mk}]
+indent_style = tab
+tab_width = 4
